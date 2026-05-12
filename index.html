@@ -23,9 +23,9 @@
         button { width: 100%; padding: 15px; background-color: var(--accent-color); color: #000; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
         button:disabled { background-color: #444; color: #888; }
         
-        table { width: 100%; border-collapse: collapse; margin-top: 25px; font-size: 12px; }
-        th { text-align: left; color: var(--accent-color); border-bottom: 2px solid var(--border-color); padding: 8px; }
-        td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); color: #ccc; }
+        table { width: 100%; border-collapse: collapse; margin-top: 25px; font-size: 11px; }
+        th { text-align: left; color: var(--accent-color); border-bottom: 2px solid var(--border-color); padding: 8px 4px; }
+        td { padding: 10px 4px; border-bottom: 1px solid var(--border-color); color: #ccc; word-wrap: break-word; }
     </style>
 </head>
 <body>
@@ -34,9 +34,15 @@
     <h2>Evolução de Treino</h2>
     <div id="status">Sincronizado com Nuvem</div>
     
-    <div class="form-group">
-        <label>Data do Treino</label>
-        <input type="date" id="data">
+    <div class="row">
+        <div class="form-group" style="flex:1">
+            <label>Data</label>
+            <input type="date" id="data">
+        </div>
+        <div class="form-group" style="flex:1">
+            <label>Gasto (Kcal)</label>
+            <input type="number" id="calorias" placeholder="Opcional">
+        </div>
     </div>
 
     <div class="form-group">
@@ -70,8 +76,8 @@
             <input type="number" id="carga" placeholder="Ex: 45">
         </div>
         <div class="form-group" style="flex:1">
-            <label>Reps Realizadas</label>
-            <input type="text" id="reps" placeholder="Ex: 8,8,7,6">
+            <label>Reps Feitas</label>
+            <input type="text" id="reps" placeholder="Ex: 8,8,7">
         </div>
     </div>
 
@@ -81,9 +87,10 @@
         <thead>
             <tr>
                 <th>Data</th>
-                <th>Exercício</th>
+                <th>Ex.</th>
                 <th>Carga</th>
                 <th>Reps</th>
+                <th>Kcal</th>
             </tr>
         </thead>
         <tbody id="corpoTabela"></tbody>
@@ -92,16 +99,15 @@
 
 <script>
     // --- COLOQUE O SEU URL DO GOOGLE APPS SCRIPT ABAIXO ---
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbza5Sqs-Q6KQ6tIKhCSQ7ILZ36dNFgpBFyirVI7f2EUArcC4IM9ICplUqK6EKTLq6HVjw/exec"; 
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwean8SkESSAyuU5p1lOxqpqqcfK3-4QN1FUoxXhbkrQzV92vtrJu-hThoRsa6FMrjdeQ/exec"; 
 
-    // Base de dados com as informações sugeridas
     const rotina = {
         "A1": [
             { nome: "Supino Reto (Barra)", meta: "4 Séries x 6-8 Reps" },
             { nome: "Remada Curvada (Barra)", meta: "4 Séries x 6-8 Reps" },
             { nome: "Desenvolvimento Militar", meta: "3 Séries x 8-10 Reps" },
             { nome: "Puxada Alta (Triângulo)", meta: "3 Séries x 8-10 Reps" },
-            { nome: "Tríceps Testa", meta: "3 Séries x 10-12 Reps" },
+            { nome: "Tríceps Francês (Halter)", meta: "3 Séries x 10-12 Reps" },
             { nome: "Rosca Martelo", meta: "3 Séries x 10-12 Reps" }
         ],
         "B1": [
@@ -119,7 +125,7 @@
         ],
         "A2": [
             { nome: "Supino Inclinado (Halteres)", meta: "4 Séries x 8-10 Reps" },
-            { nome: "Barra Fixa / Puxada", meta: "4 Séries x 8-10 Reps" },
+            { nome: "Puxada Frontal Aberta", meta: "4 Séries x 8-10 Reps" },
             { nome: "Elevação Lateral (Polia)", meta: "4 Séries x 12-15 Reps" },
             { nome: "Peck Deck (Crucifixo)", meta: "3 Séries x 12-15 Reps" },
             { nome: "Tríceps Polia (Corda)", meta: "3 Séries x 12-15 Reps" },
@@ -188,7 +194,8 @@
             treino: document.getElementById('treino').value,
             exercicio: document.getElementById('exercicio').value,
             carga: document.getElementById('carga').value,
-            reps: document.getElementById('reps').value
+            reps: document.getElementById('reps').value,
+            calorias: document.getElementById('calorias').value 
         };
 
         if(!payload.treino || !payload.exercicio || !payload.carga) {
@@ -222,10 +229,13 @@
             const dados = await response.json();
             const tbody = document.getElementById('corpoTabela');
             tbody.innerHTML = "";
-            // Mostra os últimos 8 registros realizados
+            
             dados.slice(-8).reverse().forEach(r => {
                 let dataFormatada = r[0].split('T')[0].split('-').reverse().slice(0,2).join('/');
-                tbody.innerHTML += `<tr><td>${dataFormatada}</td><td>${r[2]}</td><td>${r[3]}kg</td><td>${r[4]}</td></tr>`;
+                let exAbreviado = r[2].substring(0, 10) + "..."; 
+                let kcal = r[5] ? r[5] : "-";
+                
+                tbody.innerHTML += `<tr><td>${dataFormatada}</td><td title="${r[2]}">${exAbreviado}</td><td>${r[3]}kg</td><td>${r[4]}</td><td>${kcal}</td></tr>`;
             });
         } catch (e) {
             console.log("Erro ao carregar histórico");
