@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treino Pro - Google Sheets Sync</title>
+    <style>
+        :root { --bg-color: #121212; --container-bg: #1e1e1e; --text-color: #ffffff; --accent-color: #bb86fc; --input-bg: #2c2c2c; --border-color: #333333; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background-color: var(--container-bg); padding: 25px; border-radius: 10px; width: 100%; max-width: 600px; }
+        h2 { text-align: center; color: var(--accent-color); }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 12px; }
+        select, input { padding: 12px; border-radius: 5px; border: 1px solid var(--border-color); background-color: var(--input-bg); color: var(--text-color); font-size: 16px; }
+        button { width: 100%; padding: 15px; background-color: var(--accent-color); color: #000; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        #status { text-align: center; margin-top: 10px; font-size: 14px; color: #03dac6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Evolução de Treino</h2>
+    <div id="status">Sincronizado com Google Sheets</div>
+    
+    <div class="form-group">
+        <input type="date" id="data">
+    </div>
+
+    <div class="form-group">
+        <select id="treino" onchange="atualizarExercicios()">
+            <option value="">Selecione o Bloco</option>
+            <option value="A1">A1 - Upper</option>
+            <option value="B1">B1 - Lower</option>
+            <option value="C1">C1 - Core</option>
+            <option value="A2">A2 - Upper</option>
+            <option value="B2">B2 - Lower</option>
+            <option value="C2">C2 - Core</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <select id="exercicio" disabled><option>Exercício</option></select>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+        <div class="form-group" style="flex:1">
+            <input type="number" id="carga" placeholder="Carga (kg)">
+        </div>
+        <div class="form-group" style="flex:1">
+            <input type="text" id="reps" placeholder="Reps (ex: 8,8,7)">
+        </div>
+    </div>
+
+    <button onclick="enviarDados()" id="btnSalvar">Salvar na Nuvem</button>
+
+    <table id="tabelaHistorico">
+        <thead><tr><th>Data</th><th>Ex.</th><th>Carga</th><th>Reps</th></tr></thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbza5Sqs-Q6KQ6tIKhCSQ7ILZ36dNFgpBFyirVI7f2EUArcC4IM9ICplUqK6EKTLq6HVjw/exec"; // <--- COLOQUE O SEU URL AQUI
+
+    const exercicios = {
+        "A1": ["Supino Reto", "Remada Curvada", "Desenvolvimento", "Puxada Triângulo", "Tríceps Testa", "Rosca Martelo"],
+        "B1": ["Agachamento", "Leg Press", "Extensora", "Mesa Flexora", "Panturrilha"],
+        "C1": ["Abd. Polia", "Prancha", "Elevação Pernas", "Extensão Lombar"],
+        "A2": ["Supino Inc.", "Barra Fixa", "Elevação Lat.", "Peck Deck", "Tríceps Corda", "Rosca Scott"],
+        "B2": ["RDL", "Búlgaro", "Elevação Pélvica", "Cadeira Flexora", "Pant. Sentado"],
+        "C2": ["Russian Twist", "Woodchopper", "Abd. Canivete", "Prancha Lat."]
+    };
+
+    document.getElementById('data').valueAsDate = new Date();
+
+    function atualizarExercicios() {
+        const t = document.getElementById('treino').value;
+        const e = document.getElementById('exercicio');
+        e.innerHTML = "";
+        if(t) {
+            e.disabled = false;
+            exercicios[t].forEach(ex => { e.options.add(new Option(ex, ex)); });
+        }
+    }
+
+    async function enviarDados() {
+        const btn = document.getElementById('btnSalvar');
+        const status = document.getElementById('status');
+        const payload = {
+            data: document.getElementById('data').value,
+            treino: document.getElementById('treino').value,
+            exercicio: document.getElementById('exercicio').value,
+            carga: document.getElementById('carga').value,
+            reps: document.getElementById('reps').value
+        };
+
+        btn.disabled = true;
+        status.innerText = "Enviando...";
+
+        try {
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(payload)
+            });
+            status.innerText = "Salvo com sucesso!";
+            document.getElementById('carga').value = "";
+            document.getElementById('reps').value = "";
+            carregarDados();
+        } catch (error) {
+            status.innerText = "Erro ao sincronizar.";
+        }
+        btn.disabled = false;
+    }
+
+    async function carregarDados() {
+        try {
+            const response = await fetch(SCRIPT_URL);
+            const dados = await response.json();
+            const tbody = document.getElementById('corpoTabela');
+            tbody.innerHTML = "";
+            dados.slice(-5).reverse().forEach(r => {
+                tbody.innerHTML += `<tr><td>${r[0].split('T')[0]}</td><td>${r[2]}</td><td>${r[3]}kg</td><td>${r[4]}</td></tr>`;
+            });
+        } catch (e) {}
+    }
+
+    window.onload = carregarDados;
+</script>
+</body>
+</html>
