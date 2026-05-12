@@ -3,84 +3,180 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Treino Pro - Google Sheets Sync</title>
+    <title>Treino Pro - Fernando Dias</title>
     <style>
-        :root { --bg-color: #121212; --container-bg: #1e1e1e; --text-color: #ffffff; --accent-color: #bb86fc; --input-bg: #2c2c2c; --border-color: #333333; }
-        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .container { background-color: var(--container-bg); padding: 25px; border-radius: 10px; width: 100%; max-width: 600px; }
-        h2 { text-align: center; color: var(--accent-color); }
+        :root { --bg-color: #121212; --container-bg: #1e1e1e; --text-color: #ffffff; --accent-color: #bb86fc; --input-bg: #2c2c2c; --border-color: #333333; --meta-color: #03dac6; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .container { background-color: var(--container-bg); padding: 20px; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        h2 { text-align: center; color: var(--accent-color); margin-bottom: 10px; }
+        #status { text-align: center; margin-bottom: 15px; font-size: 13px; color: var(--meta-color); font-weight: bold; }
+        
+        .info-card { background: #252525; border-left: 4px solid var(--accent-color); padding: 12px; margin-bottom: 15px; border-radius: 4px; display: none; }
+        .info-card span { display: block; font-size: 14px; color: #aaa; }
+        .info-card strong { font-size: 18px; color: var(--meta-color); }
+
         .form-group { display: flex; flex-direction: column; margin-bottom: 12px; }
-        select, input { padding: 12px; border-radius: 5px; border: 1px solid var(--border-color); background-color: var(--input-bg); color: var(--text-color); font-size: 16px; }
-        button { width: 100%; padding: 15px; background-color: var(--accent-color); color: #000; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        #status { text-align: center; margin-top: 10px; font-size: 14px; color: #03dac6; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-        th, td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+        label { font-size: 12px; color: #888; margin-bottom: 4px; padding-left: 2px; }
+        select, input { padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); background-color: var(--input-bg); color: var(--text-color); font-size: 16px; width: 100%; box-sizing: border-box; }
+        
+        .row { display: flex; gap: 10px; }
+        button { width: 100%; padding: 15px; background-color: var(--accent-color); color: #000; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        button:disabled { background-color: #444; color: #888; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 25px; font-size: 12px; }
+        th { text-align: left; color: var(--accent-color); border-bottom: 2px solid var(--border-color); padding: 8px; }
+        td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); color: #ccc; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h2>Evolução de Treino</h2>
-    <div id="status">Sincronizado com Google Sheets</div>
+    <div id="status">Sincronizado com Nuvem</div>
     
     <div class="form-group">
+        <label>Data do Treino</label>
         <input type="date" id="data">
     </div>
 
     <div class="form-group">
+        <label>Bloco Atual</label>
         <select id="treino" onchange="atualizarExercicios()">
-            <option value="">Selecione o Bloco</option>
-            <option value="A1">A1 - Upper</option>
-            <option value="B1">B1 - Lower</option>
-            <option value="C1">C1 - Core</option>
-            <option value="A2">A2 - Upper</option>
-            <option value="B2">B2 - Lower</option>
-            <option value="C2">C2 - Core</option>
+            <option value="">Selecione o Treino</option>
+            <option value="A1">A1 - Upper (Força/Espessura)</option>
+            <option value="B1">B1 - Lower (Quadríceps)</option>
+            <option value="C1">C1 - Core (Estabilidade)</option>
+            <option value="A2">A2 - Upper (Hipertrofia/Largura)</option>
+            <option value="B2">B2 - Lower (Posterior/Glúteo)</option>
+            <option value="C2">C2 - Core (Dinâmico)</option>
         </select>
     </div>
 
     <div class="form-group">
-        <select id="exercicio" disabled><option>Exercício</option></select>
+        <label>Exercício</label>
+        <select id="exercicio" disabled onchange="exibirMeta()">
+            <option value="">Selecione o Bloco primeiro</option>
+        </select>
     </div>
 
-    <div style="display: flex; gap: 10px;">
+    <div id="cardMeta" class="info-card">
+        <span>Meta Sugerida:</span>
+        <strong id="textoMeta">--</strong>
+    </div>
+
+    <div class="row">
         <div class="form-group" style="flex:1">
-            <input type="number" id="carga" placeholder="Carga (kg)">
+            <label>Carga Real (kg)</label>
+            <input type="number" id="carga" placeholder="Ex: 45">
         </div>
         <div class="form-group" style="flex:1">
-            <input type="text" id="reps" placeholder="Reps (ex: 8,8,7)">
+            <label>Reps Realizadas</label>
+            <input type="text" id="reps" placeholder="Ex: 8,8,7,6">
         </div>
     </div>
 
-    <button onclick="enviarDados()" id="btnSalvar">Salvar na Nuvem</button>
+    <button onclick="enviarDados()" id="btnSalvar">Registrar Performance</button>
 
     <table id="tabelaHistorico">
-        <thead><tr><th>Data</th><th>Ex.</th><th>Carga</th><th>Reps</th></tr></thead>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Exercício</th>
+                <th>Carga</th>
+                <th>Reps</th>
+            </tr>
+        </thead>
         <tbody id="corpoTabela"></tbody>
     </table>
 </div>
 
 <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbza5Sqs-Q6KQ6tIKhCSQ7ILZ36dNFgpBFyirVI7f2EUArcC4IM9ICplUqK6EKTLq6HVjw/exec"; // <--- COLOQUE O SEU URL AQUI
+    // --- COLOQUE O SEU URL DO GOOGLE APPS SCRIPT ABAIXO ---
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbza5Sqs-Q6KQ6tIKhCSQ7ILZ36dNFgpBFyirVI7f2EUArcC4IM9ICplUqK6EKTLq6HVjw/exec"; 
 
-    const exercicios = {
-        "A1": ["Supino Reto", "Remada Curvada", "Desenvolvimento", "Puxada Triângulo", "Tríceps Testa", "Rosca Martelo"],
-        "B1": ["Agachamento", "Leg Press", "Extensora", "Mesa Flexora", "Panturrilha"],
-        "C1": ["Abd. Polia", "Prancha", "Elevação Pernas", "Extensão Lombar"],
-        "A2": ["Supino Inc.", "Barra Fixa", "Elevação Lat.", "Peck Deck", "Tríceps Corda", "Rosca Scott"],
-        "B2": ["RDL", "Búlgaro", "Elevação Pélvica", "Cadeira Flexora", "Pant. Sentado"],
-        "C2": ["Russian Twist", "Woodchopper", "Abd. Canivete", "Prancha Lat."]
+    // Base de dados com as informações sugeridas
+    const rotina = {
+        "A1": [
+            { nome: "Supino Reto (Barra)", meta: "4 Séries x 6-8 Reps" },
+            { nome: "Remada Curvada (Barra)", meta: "4 Séries x 6-8 Reps" },
+            { nome: "Desenvolvimento Militar", meta: "3 Séries x 8-10 Reps" },
+            { nome: "Puxada Alta (Triângulo)", meta: "3 Séries x 8-10 Reps" },
+            { nome: "Tríceps Testa", meta: "3 Séries x 10-12 Reps" },
+            { nome: "Rosca Martelo", meta: "3 Séries x 10-12 Reps" }
+        ],
+        "B1": [
+            { nome: "Agachamento Livre", meta: "4 Séries x 6-8 Reps" },
+            { nome: "Leg Press 45º", meta: "3 Séries x 10-12 Reps" },
+            { nome: "Cadeira Extensora", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Mesa Flexora", meta: "4 Séries x 8-10 Reps" },
+            { nome: "Panturrilha em Pé", meta: "4 Séries x 12-15 Reps" }
+        ],
+        "C1": [
+            { nome: "Abdominal na Polia", meta: "4 Séries x 12-15 Reps" },
+            { nome: "Prancha Isométrica", meta: "3 Séries x 45-60 Seg" },
+            { nome: "Elevação de Pernas", meta: "3 Séries x Máximo Reps" },
+            { nome: "Extensão Lombar", meta: "3 Séries x 12-15 Reps" }
+        ],
+        "A2": [
+            { nome: "Supino Inclinado (Halteres)", meta: "4 Séries x 8-10 Reps" },
+            { nome: "Barra Fixa / Puxada", meta: "4 Séries x 8-10 Reps" },
+            { nome: "Elevação Lateral (Polia)", meta: "4 Séries x 12-15 Reps" },
+            { nome: "Peck Deck (Crucifixo)", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Tríceps Polia (Corda)", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Rosca Scott", meta: "3 Séries x 12-15 Reps" }
+        ],
+        "B2": [
+            { nome: "Levantamento Terra Romeno", meta: "4 Séries x 8-10 Reps" },
+            { nome: "Agachamento Búlgaro", meta: "3 Séries x 10-12 Reps" },
+            { nome: "Elevação Pélvica", meta: "4 Séries x 10-12 Reps" },
+            { nome: "Cadeira Flexora", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Panturrilha Sentado", meta: "4 Séries x 15-20 Reps" }
+        ],
+        "C2": [
+            { nome: "Russian Twist", meta: "3 Séries x 20 Reps" },
+            { nome: "Woodchopper (Polia)", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Abdominal Canivete", meta: "3 Séries x 12-15 Reps" },
+            { nome: "Prancha Lateral", meta: "3 Séries x 30-45 Seg" }
+        ]
     };
 
     document.getElementById('data').valueAsDate = new Date();
 
     function atualizarExercicios() {
-        const t = document.getElementById('treino').value;
-        const e = document.getElementById('exercicio');
-        e.innerHTML = "";
-        if(t) {
-            e.disabled = false;
-            exercicios[t].forEach(ex => { e.options.add(new Option(ex, ex)); });
+        const bloco = document.getElementById('treino').value;
+        const selectEx = document.getElementById('exercicio');
+        const card = document.getElementById('cardMeta');
+        
+        selectEx.innerHTML = '<option value="">Escolha o Exercício</option>';
+        card.style.display = "none";
+
+        if(bloco) {
+            selectEx.disabled = false;
+            rotina[bloco].forEach(item => {
+                let opt = document.createElement('option');
+                opt.value = item.nome;
+                opt.innerHTML = item.nome;
+                selectEx.appendChild(opt);
+            });
+        } else {
+            selectEx.disabled = true;
+        }
+    }
+
+    function exibirMeta() {
+        const bloco = document.getElementById('treino').value;
+        const nomeEx = document.getElementById('exercicio').value;
+        const card = document.getElementById('cardMeta');
+        const texto = document.getElementById('textoMeta');
+
+        if(bloco && nomeEx) {
+            const exercicioEncontrado = rotina[bloco].find(e => e.nome === nomeEx);
+            if(exercicioEncontrado) {
+                texto.innerText = exercicioEncontrado.meta;
+                card.style.display = "block";
+            }
+        } else {
+            card.style.display = "none";
         }
     }
 
@@ -95,8 +191,13 @@
             reps: document.getElementById('reps').value
         };
 
+        if(!payload.treino || !payload.exercicio || !payload.carga) {
+            alert("Preencha ao menos o Treino, Exercício e Carga!");
+            return;
+        }
+
         btn.disabled = true;
-        status.innerText = "Enviando...";
+        status.innerText = "Sincronizando com a nuvem...";
 
         try {
             await fetch(SCRIPT_URL, {
@@ -104,12 +205,13 @@
                 mode: 'no-cors',
                 body: JSON.stringify(payload)
             });
-            status.innerText = "Salvo com sucesso!";
+            status.innerText = "Registrado com Sucesso!";
             document.getElementById('carga').value = "";
             document.getElementById('reps').value = "";
             carregarDados();
         } catch (error) {
-            status.innerText = "Erro ao sincronizar.";
+            status.innerText = "Erro na conexão.";
+            btn.disabled = false;
         }
         btn.disabled = false;
     }
@@ -120,10 +222,14 @@
             const dados = await response.json();
             const tbody = document.getElementById('corpoTabela');
             tbody.innerHTML = "";
-            dados.slice(-5).reverse().forEach(r => {
-                tbody.innerHTML += `<tr><td>${r[0].split('T')[0]}</td><td>${r[2]}</td><td>${r[3]}kg</td><td>${r[4]}</td></tr>`;
+            // Mostra os últimos 8 registros realizados
+            dados.slice(-8).reverse().forEach(r => {
+                let dataFormatada = r[0].split('T')[0].split('-').reverse().slice(0,2).join('/');
+                tbody.innerHTML += `<tr><td>${dataFormatada}</td><td>${r[2]}</td><td>${r[3]}kg</td><td>${r[4]}</td></tr>`;
             });
-        } catch (e) {}
+        } catch (e) {
+            console.log("Erro ao carregar histórico");
+        }
     }
 
     window.onload = carregarDados;
